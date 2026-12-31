@@ -78,4 +78,67 @@ describe("createSessionStatsCache", () => {
     expect(() => cache.read(h.context())).toThrow("boom");
     expect(cache.read(h.context()).sessionMetrics.inputTokens).toBe(10);
   });
+
+  it("recomputes when only the session manager or only the session ID changes", () => {
+    const stub = (id: string, input: number) =>
+      ({
+        getSessionId: () => id,
+        getLeafId: () => null,
+        getBranch: () => [],
+        getEntries: () => [{ type: "usage", usage: usage(input) }],
+      }) as unknown as ExtensionContext["sessionManager"];
+    const model = undefined;
+    const cache = createSessionStatsCache();
+    const read = (sessionManager: ExtensionContext["sessionManager"]) =>
+      cache.read(createContext({ sessionManager, model })).sessionMetrics.inputTokens;
+
+    expect(read(stub("a", 1))).toBe(1);
+    expect(read(stub("a", 2))).toBe(2);
+
+    const reused = stub("a", 3);
+    expect(read(reused)).toBe(3);
+    Object.assign(reused, stub("b", 4));
+    expect(read(reused)).toBe(4);
+  });
+
+  it("recomputes when the limits of the model a virtual model routed to change", () => {
+    const h = harness();
+    const respond = (model: string, stopReason: "stop" | "error") =>
+      h.manager.appendMessage({
+        role: "assistant",
+        content: [],
+        api: "openai-completions",
+        provider: "p",
+        model,
+        usage: usage(1),
+        stopReason,
+        timestamp: 0,
+      });
+    respond("routed", "stop");
+    respond("failed", "error");
+    const windows: Record<string, number> = { routed: 100, failed: 100 };
+    const find = (_provider: string, id: string) => ({ contextWindow: windows[id] });
+    const modelRegistry = { find } as unknown as ExtensionContext["modelRegistry"];
+    const cache = createSessionStatsCache();
+    cache.read(h.context({ modelRegistry }));
+    windows.failed = 200;
+    cache.read(h.context({ modelRegistry }));
+    expect(h.getContextUsage).toHaveBeenCalledTimes(1);
+    windows.routed = 200;
+    cache.read(h.context({ modelRegistry }));
+    expect(h.getContextUsage).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps totals and context usage when only the branch read fails, and retries it", () => {
+    const h = harness();
+    const cache = createSessionStatsCache();
+    vi.spyOn(h.manager, "getBranch").mockImplementationOnce(() => {
+      throw new Error("boom");
+    });
+    const failed = cache.read(h.context());
+    expect(failed.sessionMetrics.inputTokens).toBe(10);
+    expect(failed.contextUsage?.percent).toBe(1);
+    expect(failed.branchEntryCount).toBeUndefined();
+    expect(cache.read(h.context()).branchEntryCount).toBe(1);
+  });
 });

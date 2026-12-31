@@ -106,6 +106,40 @@ describe("extension wiring", () => {
     expect(renderWithFactory(footerSpy.calls.at(-1) as never)).toContain("$0.0300");
   });
 
+  it("refreshes session totals on session_start even when the session position is unchanged", () => {
+    mkdirSync(join(agentDir, "extensions"), { recursive: true });
+    writeFileSync(
+      join(agentDir, "extensions", "statusline.json"),
+      JSON.stringify({
+        sidebarEnabled: false,
+        zones: { topLeft: ["session-cost"], topRight: [], bottomLeft: [], bottomRight: [] },
+        extensionSegments: { hidden: [] },
+      }),
+      "utf8",
+    );
+    const { pi, handlers } = buildPiWithHandlers();
+    const footerSpy = buildSetFooterSpy();
+    const entries = [{ type: "usage", usage: { cost: { total: 0.01 } } }];
+    const getEntries = vi.fn(() => entries);
+    createExtension(pi);
+    const ctx = createContext({
+      sessionManager: {
+        getSessionId: () => "abcdef123456",
+        getSessionFile: () => undefined,
+        getLeafId: () => "leaf",
+        getBranch: () => [],
+        getEntries,
+      } as unknown as ExtensionContext["sessionManager"],
+      ui: { ...createContext().ui, setFooter: footerSpy.setFooter },
+    });
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    expect(renderWithFactory(footerSpy.calls[0])).toContain("$0.0100");
+
+    entries.push({ type: "usage", usage: { cost: { total: 0.02 } } });
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    expect(renderWithFactory(footerSpy.calls.at(-1) as never)).toContain("$0.0300");
+  });
+
   it("classifies Kimi as subscription, other models as metered, and omits access without a model", () => {
     mkdirSync(join(agentDir, "extensions"), { recursive: true });
     writeFileSync(
