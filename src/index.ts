@@ -13,6 +13,7 @@ import { createActivityRuntime } from "./core/activity-runtime.ts";
 import { buildSnapshot, resolveFooter } from "./core/resolve-footer.ts";
 import { createNotificationsWiring } from "./core/notifications-wiring.ts";
 import { createRuntimeStateMachine } from "./core/runtime-state.ts";
+import { createSessionStatsCache } from "./core/session-stats.ts";
 import { reconstructTodos, parseTodoDetails } from "./core/todos.ts";
 import { createUsageRuntime } from "./core/usage-runtime.ts";
 import {
@@ -139,6 +140,7 @@ function isActiveTuiSession(
 
 export default function createExtension(pi: ExtensionAPI): void {
   const runtimeState = createRuntimeStateMachine(loadConfig(), "off");
+  const sessionStats = createSessionStatsCache();
   let activeTuiSessionManager: ExtensionContext["sessionManager"] | undefined;
   let activeSidebarController: SidebarController | undefined;
   let activeSidebarRegistry: SidebarPanelRegistry | undefined;
@@ -256,6 +258,7 @@ export default function createExtension(pi: ExtensionAPI): void {
   function currentFooterInput(ctx: ExtensionContext) {
     const snap = runtimeState.snapshot();
     const activeCtx = snap.ctx ?? ctx;
+    const { contextUsage, sessionMetrics } = sessionStats.read(activeCtx);
     return buildSnapshot({
       model: activeCtx.model,
       cwd: activeCtx.cwd,
@@ -263,8 +266,8 @@ export default function createExtension(pi: ExtensionAPI): void {
       gitBranch: footerProviderState.gitBranch,
       isIdle: activeCtx.isIdle(),
       hasPendingMessages: activeCtx.hasPendingMessages(),
-      contextUsage: activeCtx.getContextUsage(),
-      entries: activeCtx.sessionManager.getEntries() as unknown[],
+      contextUsage,
+      sessionMetrics,
       accessType: getAccessType(activeCtx),
       sessionId: activeCtx.sessionManager.getSessionId(),
       usageState: usageRuntime.getState(),
@@ -283,7 +286,7 @@ export default function createExtension(pi: ExtensionAPI): void {
     const safeSessionName = safeRead(() => pi.getSessionName());
     const safeAvailableToolNames = safeRead(() => pi.getAllTools().map(({ name }) => name));
     const sessionFile = safeRead(() => activeCtx.sessionManager.getSessionFile());
-    const branchEntries = safeRead(() => activeCtx.sessionManager.getBranch().length);
+    const branchEntries = safeRead(() => sessionStats.read(activeCtx).branchEntryCount);
     return buildSidebarSnapshot({
       footer: currentFooterInput(ctx),
       ...(safeSessionName !== undefined ? { sessionName: safeSessionName } : {}),
@@ -511,6 +514,7 @@ export default function createExtension(pi: ExtensionAPI): void {
   });
 
   pi.on("session_start", (_event, ctx) => {
+    sessionStats.clear();
     closeActiveDashboard();
     safelyDisposeSidebarController();
     safelyDisposeSidebarRegistry();
@@ -578,6 +582,7 @@ export default function createExtension(pi: ExtensionAPI): void {
   pi.on("session_tree", (_event, ctx) => {
     const activeCtx = runtimeState.snapshot().ctx;
     if (activeCtx && activeCtx.sessionManager !== ctx.sessionManager) return;
+    sessionStats.clear();
     closeActiveDashboard();
     resetFooterProviderState();
     activityRuntime.setOnChange(undefined);

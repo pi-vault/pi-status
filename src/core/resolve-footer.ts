@@ -28,7 +28,7 @@ export type SnapshotInput = {
     contextWindow?: number;
     percent?: number | null;
   };
-  entries: readonly unknown[];
+  sessionMetrics: SessionMetrics;
   accessType: AccessType | undefined;
   sessionId: string;
   usageState?: FooterRenderInput["usageState"];
@@ -114,7 +114,7 @@ function deriveRunState(isIdle: boolean, hasPendingMessages: boolean): RunState 
 export function buildSnapshot(
   input: SnapshotInput,
 ): Omit<FooterRenderInput, "zones" | "extensionSegments"> {
-  const sessionMetrics = aggregateSessionMetrics(input.entries);
+  const { sessionMetrics } = input;
   return {
     model: input.model,
     cwd: input.cwd,

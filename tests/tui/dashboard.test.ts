@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, Input, type TUI } from "@earendil-works/pi-tui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildSnapshot } from "../../src/core/resolve-footer.ts";
+import { aggregateSessionMetrics, buildSnapshot } from "../../src/core/resolve-footer.ts";
 import {
   BUILTIN_SIDEBAR_PANEL_IDS,
   SIDEBAR_BUILTIN_ASSIGNMENTS,
@@ -44,7 +44,7 @@ const preview = buildSnapshot({
   gitBranch: null,
   isIdle: true,
   hasPendingMessages: false,
-  entries: [],
+  sessionMetrics: aggregateSessionMetrics([]),
   accessType: undefined,
   sessionId: "session-1",
   extensionStatuses: new Map(),

@@ -269,6 +269,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -347,6 +348,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -409,6 +411,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "replacement-session",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -441,6 +444,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -456,6 +460,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => [],
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });

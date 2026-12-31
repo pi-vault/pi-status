@@ -2,6 +2,18 @@
 
 All notable changes to `@pi-vault/pi-status` are documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- Long sessions no longer use more CPU as they grow: session totals and context usage are recalculated only when the session or model changes, not on every redraw.
+- Session tokens and cost now include usage recorded outside messages, such as cache warming and `pi.appendUsage()`.
+
+### Changed
+
+- **Breaking:** Node.js `^24.24.0 || >=26.15.1` is now required, so that both supported lines include current security patches.
+- Developed and tested against Pi 1.12. Pi 1.5.2 is still the minimum version.
+
 ## 0.10.0 - 2026-11-15
 
 ### Added

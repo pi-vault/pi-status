@@ -283,6 +283,7 @@ describe("/statusline persistence", () => {
       sessionManager: {
         getSessionId: () => "session-1",
         getSessionFile: () => undefined,
+        getLeafId: () => null,
         getEntries: () => [],
         getBranch: () => [
           {

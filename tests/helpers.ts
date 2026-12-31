@@ -56,6 +56,7 @@ export function createContext(
       getSessionId: () => "abcdef123456",
       getSessionFile: () => undefined,
       getBranch: () => [],
+      getLeafId: () => null,
       getEntries: () => [],
     } as unknown as ExtensionContext["sessionManager"],
     modelRegistry: { isUsingOAuth: () => false } as unknown as ExtensionContext["modelRegistry"],
