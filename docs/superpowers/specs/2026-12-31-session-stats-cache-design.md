@@ -63,6 +63,9 @@ Rule: use the latest release if it is at least 48 hours old, otherwise the secon
 | `typescript` | 7.0.2 | 7.1.2 | 13 days |
 | `vitest` | 5.1.0 | 5.1.2 | 36 days |
 | `@pi-vault/pi-usage` | 0.7.1 | 0.7.1 | already latest |
+| Node.js in CI | 24 | 26.15.1 (LTS) | 14 days |
+
+Node changes only in the two GitHub workflows. `engines.node` stays `>=24.15.0`, the same minimum as `@pi-vault/pi-usage`, so users on Node 24 LTS can still install pi-status. CI will no longer test Node 24.
 
 ### Pi API review
 
