@@ -139,9 +139,7 @@ export interface SidebarKeyValueContent {
 }
 
 export type SidebarSegmentContent =
-  | SidebarMetricContent
-  | SidebarBlockContent
-  | SidebarKeyValueContent;
+  SidebarMetricContent | SidebarBlockContent | SidebarKeyValueContent;
 
 export interface SidebarCatalogEntry {
   id: string;

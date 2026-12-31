@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40pi-vault%2Fpi-status)](https://www.npmjs.com/package/@pi-vault/pi-status)
 [![Quality](https://github.com/pi-vault/pi-status/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/pi-vault/pi-status/actions/workflows/quality.yml)
-[![Node >= 24.15.0](https://img.shields.io/badge/node-%3E%3D24.15.0-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node ^24.24.0 || >=26.15.1](https://img.shields.io/badge/node-%5E24.24.0%20%7C%7C%20%3E%3D26.15.1-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 Replace Pi's default footer with a compact, configurable status line that shows the session details you actually care about. `@pi-vault/pi-status` installs a live footer, adds `/statusline` for interactive configuration, and surfaces a sidebar with the same live session data. Optionally, install [`@pi-vault/pi-usage`](https://www.npmjs.com/package/@pi-vault/pi-usage) to light up usage-limit segments.
@@ -300,8 +300,8 @@ If you are upgrading from `0.3.x`, note these compatibility changes:
 - Configuration lives in the global extension-owned `<Pi agent directory>/extensions/statusline.json`. Pi `settings.json` values are ignored and not migrated automatically.
 - Per-tool sidebar rows replace the old global tool-name switch and default to disabled.
 - Several new opt-in segments are available: `workspace-pulse`, `turn-progress`, `response-performance`, `cache-read-tokens`, `cache-write-tokens`, `cache-hit`, `session-cost`, `access-type`.
-- The tested Pi host baseline is now `@earendil-works/pi-coding-agent@1.5.2` and `@earendil-works/pi-tui@1.5.2`.
-- The extension requires Node.js `>=24.15.0`.
+- The tested Pi host baseline is now `@earendil-works/pi-coding-agent@1.12.0` and `@earendil-works/pi-tui@1.12.0`.
+- The extension requires Node.js `^24.24.0 || >=26.15.1`.
 
 ## Development & Verification
 

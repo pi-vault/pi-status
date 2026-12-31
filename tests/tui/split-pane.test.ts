@@ -867,7 +867,8 @@ describe("split pane resize commit", () => {
 
 describe("split pane fullscreen", () => {
   const VIEWPORT = Symbol.for("@earendil-works/pi-tui/viewport");
-  const strip = (lines: string[]) => lines.map((line) => stripTerminalSequences(line).trim());
+  const strip = (lines: readonly string[]) =>
+    lines.map((line) => stripTerminalSequences(line).trim());
 
   function fsHarness(options: Parameters<typeof createSplitPaneController>[0] = {}, columns = 160) {
     const main: Component = { render: (w) => [`main:${w}`], invalidate() {} };

@@ -133,9 +133,7 @@ export interface SidebarPanelDiscoveryEvent {
 }
 
 export type SidebarPanelEvent =
-  | SidebarPanelRegisterEvent
-  | SidebarPanelUnregisterEvent
-  | SidebarPanelDiscoveryEvent;
+  SidebarPanelRegisterEvent | SidebarPanelUnregisterEvent | SidebarPanelDiscoveryEvent;
 
 export function isSidebarPanelRequestId(value: unknown): value is string {
   if (

@@ -268,13 +268,13 @@ export function createSplitPaneController(
     }
     originalRender = nextTui.render;
     const previousRender = nextTui.render;
-    wrappedRender = function (this: TUI, terminalWidth: number): string[] {
+    wrappedRender = function (this: TUI, terminalWidth: number): readonly string[] {
       if (enabled && mode === "auto" && Number.isFinite(terminalWidth)) {
         autoVisible = autoSidebarVisible(terminalWidth, sidebarWidth, autoVisible);
       }
       reconcileResizeWidth(terminalWidth);
       const reserved = effectiveSidebarWidth(terminalWidth);
-      let baseLines: string[];
+      let baseLines: readonly string[];
       try {
         baseLines = previousRender.call(nextTui, terminalWidth - reserved);
       } catch (error) {
