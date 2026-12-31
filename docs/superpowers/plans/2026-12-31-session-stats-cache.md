@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Exact dependency targets: `@biomejs/biome` 2.6.12, `@earendil-works/pi-coding-agent` 1.12.0, `@earendil-works/pi-tui` 1.12.0, `@types/node` 26.6.12, `typescript` 7.1.2, `vitest` 5.1.2. Do not move to anything newer.
-- Node.js in CI and for local checks: exactly 26.15.1. `engines.node` and the README minimum stay `>=24.15.0`.
+- Node.js in CI and for local checks: exactly 26.15.1. `engines.node` and the README minimum become `>=26.15.1`; Node 24 support is dropped.
 - `@pi-vault/pi-usage` stays `^0.7.1`; peer dependencies stay `*`.
 - README keeps "Pi 1.5.2 or newer is required".
 - Do not bump the package version or publish.
@@ -33,7 +33,7 @@
 
 **Files:**
 - Modify: `package.json`, `pnpm-lock.yaml`, `biome.json`
-- Modify: `.github/workflows/quality.yml`, `.github/workflows/release.yml`
+- Modify: `.github/workflows/quality.yml`, `.github/workflows/release.yml`, `README.md`
 - Modify: `src/tui/split-pane.ts` (`wrappedRender` in `attach`), `tests/tui/split-pane.test.ts` (`strip`)
 - Reformat only: `src/core/workspace-pulse.ts`, `src/shared/types.ts`, `src/tui/sidebar-panels.ts`
 
@@ -59,10 +59,10 @@ Expected: FAIL with three TS4104 errors: two in `src/tui/split-pane.ts`, one in 
 Run: `pnpm exec biome migrate --write && pnpm format && git diff --stat`
 Expected: `biome.json` schema is 2.6.12. Only the three "Reformat only" files change beyond the files edited above.
 
-- [ ] **Step 6: Update Node in CI.** In both workflows, change `node-version: "24"` to `node-version: "26.15.1"`. Leave the pnpm version alone.
+- [ ] **Step 6: Require Node 26.15.1.** In both workflows, change `node-version: "24"` to `node-version: "26.15.1"`. Leave the pnpm version alone. In `package.json` `engines.node` and in the README's Node.js requirement, change `>=24.15.0` to `>=26.15.1`.
 
-Run: `grep -n 'node-version' .github/workflows/*.yml`
-Expected: two lines, both `"26.15.1"`.
+Run: `git grep -nE '26\.15\.1|24\.15\.0|node-version' -- .github package.json README.md`
+Expected: four lines, all with `26.15.1`.
 
 - [ ] **Step 7: Verify**
 
@@ -72,8 +72,8 @@ Expected: `v26.15.1`, then PASS, 37 files and 1082 tests.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add package.json pnpm-lock.yaml biome.json .github/workflows src tests
-git commit -m "chore: update dependencies and CI Node, align types with Pi 1.12"
+git add package.json pnpm-lock.yaml biome.json README.md .github/workflows src tests
+git commit -m "chore!: require Node 26.15.1, update dependencies and Pi 1.12 types"
 ```
 
 ### Task 2: Count `usage` entries in session totals
@@ -323,6 +323,7 @@ Expected: FAIL with `expected '$0.0100' to contain '$0.0300'`. Restore the line.
 
 ### Changed
 
+- **Breaking:** Node.js 26.15.1 or newer is now required, for its security patches. Node 24 is no longer supported.
 - Developed and tested against Pi 1.12. Pi 1.5.2 is still the minimum version.
 ```
 
