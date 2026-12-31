@@ -3,13 +3,7 @@ import { relative as relativePath } from "node:path";
 import type { Readable } from "node:stream";
 
 export type WorkspacePulseStatus =
-  | "clean"
-  | "changed"
-  | "conflict"
-  | "not-repository"
-  | "unavailable"
-  | "stale"
-  | "untrusted";
+  "clean" | "changed" | "conflict" | "not-repository" | "unavailable" | "stale" | "untrusted";
 
 export interface WorkspacePulseCounts {
   readonly staged: number;

@@ -28,7 +28,7 @@ export type SnapshotInput = {
     contextWindow?: number;
     percent?: number | null;
   };
-  entries: readonly unknown[];
+  sessionMetrics: SessionMetrics;
   accessType: AccessType | undefined;
   sessionId: string;
   usageState?: FooterRenderInput["usageState"];
@@ -45,7 +45,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object";
 }
 
-function aggregateSessionMetrics(entries: readonly unknown[]): SessionMetrics {
+export function aggregateSessionMetrics(entries: readonly unknown[]): SessionMetrics {
   const metrics: SessionMetrics = {
     inputTokens: 0,
     outputTokens: 0,
@@ -63,11 +63,14 @@ function aggregateSessionMetrics(entries: readonly unknown[]): SessionMetrics {
     const role = message?.role;
     const usage =
       message?.usage ??
-      (type === "branch_summary" || type === "compaction" ? entry.usage : undefined);
+      (type === "branch_summary" || type === "compaction" || type === "usage"
+        ? entry.usage
+        : undefined);
     if (!isRecord(usage)) continue;
     if (
       type !== "branch_summary" &&
       type !== "compaction" &&
+      type !== "usage" &&
       role !== "assistant" &&
       role !== "toolResult"
     ) {
@@ -111,7 +114,7 @@ function deriveRunState(isIdle: boolean, hasPendingMessages: boolean): RunState 
 export function buildSnapshot(
   input: SnapshotInput,
 ): Omit<FooterRenderInput, "zones" | "extensionSegments"> {
-  const sessionMetrics = aggregateSessionMetrics(input.entries);
+  const { sessionMetrics } = input;
   return {
     model: input.model,
     cwd: input.cwd,

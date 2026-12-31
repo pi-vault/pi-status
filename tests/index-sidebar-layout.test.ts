@@ -244,6 +244,29 @@ describe("sidebar layout lifecycle", () => {
     expect(resetText).not.toContain("USAGE");
   });
 
+  it("shows the number of entries on the current branch", async () => {
+    const current = configWithPanelsVisible(["workspace"]);
+    vi.doMock("../src/core/config.ts", () => ({
+      loadConfig: vi.fn(() => structuredClone(current)),
+      normalizeSidebarPanelLayout: vi.fn((value) => value),
+      saveConfig: vi.fn(),
+    }));
+    const { default: createExtension } = await import("../src/index.ts");
+    const { pi, handlers } = buildPiWithHandlers();
+    const host = sidebarHost();
+    const ctx = createContext({
+      ui: { ...createContext().ui, custom: host.custom as never },
+      sessionManager: {
+        ...createContext().sessionManager,
+        getBranch: () => [result({ todos: [] }), result({ todos: [] })],
+      } as unknown as ExtensionContext["sessionManager"],
+    });
+
+    createExtension(pi);
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    expect(host.renderHostText()).toContain("2 entries");
+  });
+
   it("reconstructs TODOs and refreshes only from valid successful todo results", async () => {
     const current = configWithPanelsVisible(["agent", "todos"]);
     const branch = [
@@ -269,6 +292,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -347,6 +371,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -409,6 +434,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "replacement-session",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -441,6 +467,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => branch,
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });
@@ -456,6 +483,7 @@ describe("sidebar layout lifecycle", () => {
         getSessionId: () => "abcdef123456",
         getSessionFile: () => undefined,
         getBranch: () => [],
+        getLeafId: () => null,
         getEntries: () => [],
       } as unknown as ExtensionContext["sessionManager"],
     });

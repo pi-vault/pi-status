@@ -1,6 +1,6 @@
 import { Input, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
-import { buildSnapshot } from "../../src/core/resolve-footer.ts";
+import { aggregateSessionMetrics, buildSnapshot } from "../../src/core/resolve-footer.ts";
 import { createStatusLineTheme, type StatusLineTheme } from "../../src/tui/theme.ts";
 import {
   BUILTIN_SIDEBAR_PANEL_IDS,
@@ -59,7 +59,7 @@ const snapshotInput = {
   gitBranch: null,
   isIdle: true,
   hasPendingMessages: false,
-  entries: [],
+  sessionMetrics: aggregateSessionMetrics([]),
   accessType: undefined,
   sessionId: "abcdef1234567890",
   extensionStatuses: new Map<string, string>(),

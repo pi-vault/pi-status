@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildSnapshot, resolveFooter, type SnapshotInput } from "../../src/core/resolve-footer.ts";
+import {
+  aggregateSessionMetrics,
+  buildSnapshot,
+  resolveFooter,
+  type SnapshotInput,
+} from "../../src/core/resolve-footer.ts";
 import {
   DEFAULT_SIDEBAR_PANEL_LAYOUT,
   DEFAULT_ZONES,
@@ -17,7 +22,7 @@ function makeInput(overrides?: Partial<SnapshotInput>): SnapshotInput {
     isIdle: true,
     hasPendingMessages: false,
     contextUsage: { tokens: 5000, contextWindow: 200000, percent: 2.5 },
-    entries: [],
+    sessionMetrics: aggregateSessionMetrics([]),
     accessType: undefined,
     sessionId: "abcdef123456",
     usageState: undefined,
@@ -150,7 +155,9 @@ describe("buildSnapshot", () => {
         },
       },
     ];
-    const result = buildSnapshot(makeInput({ entries, accessType: "subscription" }));
+    const result = buildSnapshot(
+      makeInput({ sessionMetrics: aggregateSessionMetrics(entries), accessType: "subscription" }),
+    );
     expect(result.sessionMetrics).toEqual({
       inputTokens: 310,
       outputTokens: 70,
@@ -188,7 +195,7 @@ describe("buildSnapshot", () => {
         },
       },
     ];
-    const result = buildSnapshot(makeInput({ entries: entries as unknown[] }));
+    const result = buildSnapshot(makeInput({ sessionMetrics: aggregateSessionMetrics(entries) }));
     expect(result.branchTotals).toEqual({
       input: 0,
       output: 0,
@@ -202,6 +209,32 @@ describe("buildSnapshot", () => {
       cacheWriteTokens: 0,
       latestCacheHitPercent: undefined,
       costUsd: 0,
+    });
+  });
+
+  it("counts usage entries without changing the latest cache hit", () => {
+    const entries = [
+      {
+        type: "message",
+        message: { role: "assistant", usage: { input: 50, cacheRead: 50, cacheWrite: 0 } },
+      },
+      {
+        type: "usage",
+        kind: "cache_warm",
+        usage: { input: 10, output: 2, totalTokens: 112, cacheRead: 100, cost: { total: 0.01 } },
+      },
+      { type: "usage", kind: "subagent", usage: { input: Number.NaN, cost: { total: -1 } } },
+    ];
+    expect(
+      buildSnapshot(makeInput({ sessionMetrics: aggregateSessionMetrics(entries) })).sessionMetrics,
+    ).toEqual({
+      inputTokens: 60,
+      outputTokens: 2,
+      totalTokens: 112,
+      cacheReadTokens: 150,
+      cacheWriteTokens: 0,
+      latestCacheHitPercent: 50,
+      costUsd: 0.01,
     });
   });
 
@@ -231,7 +264,10 @@ describe("buildSnapshot", () => {
       },
       { type: "message", message: { role: "assistant" } },
     ];
-    expect(buildSnapshot(makeInput({ entries })).sessionMetrics?.latestCacheHitPercent).toBe(60);
+    expect(
+      buildSnapshot(makeInput({ sessionMetrics: aggregateSessionMetrics(entries) })).sessionMetrics
+        ?.latestCacheHitPercent,
+    ).toBe(60);
   });
 
   it("clears the latest cache hit for malformed assistant prompt usage", () => {
@@ -249,7 +285,8 @@ describe("buildSnapshot", () => {
       },
     ];
     expect(
-      buildSnapshot(makeInput({ entries })).sessionMetrics?.latestCacheHitPercent,
+      buildSnapshot(makeInput({ sessionMetrics: aggregateSessionMetrics(entries) })).sessionMetrics
+        ?.latestCacheHitPercent,
     ).toBeUndefined();
   });
 
@@ -268,7 +305,8 @@ describe("buildSnapshot", () => {
       },
     ];
     expect(
-      buildSnapshot(makeInput({ entries })).sessionMetrics?.latestCacheHitPercent,
+      buildSnapshot(makeInput({ sessionMetrics: aggregateSessionMetrics(entries) })).sessionMetrics
+        ?.latestCacheHitPercent,
     ).toBeUndefined();
   });
 

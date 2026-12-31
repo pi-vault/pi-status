@@ -56,6 +56,7 @@ describe("extension wiring", () => {
       sessionManager: {
         getSessionId: () => "abcdef123456",
         getBranch,
+        getLeafId: () => null,
         getEntries,
       } as unknown as ExtensionContext["sessionManager"],
       modelRegistry: { isUsingOAuth: () => true } as unknown as ExtensionContext["modelRegistry"],
@@ -67,6 +68,76 @@ describe("extension wiring", () => {
     expect(renderWithFactory(footerSpy.calls[0])).toContain("SUBSCRIPTION");
     expect(getEntries).toHaveBeenCalled();
     expect(getBranch).toHaveBeenCalled();
+  });
+
+  it("reuses session totals across footer renders and refreshes them on session_tree", () => {
+    mkdirSync(join(agentDir, "extensions"), { recursive: true });
+    writeFileSync(
+      join(agentDir, "extensions", "statusline.json"),
+      JSON.stringify({
+        sidebarEnabled: false,
+        zones: { topLeft: ["session-cost"], topRight: [], bottomLeft: [], bottomRight: [] },
+        extensionSegments: { hidden: [] },
+      }),
+      "utf8",
+    );
+    const { pi, handlers } = buildPiWithHandlers();
+    const footerSpy = buildSetFooterSpy();
+    const entries = [{ type: "usage", usage: { cost: { total: 0.01 } } }];
+    const getEntries = vi.fn(() => entries);
+    createExtension(pi);
+    const ctx = createContext({
+      sessionManager: {
+        getSessionId: () => "abcdef123456",
+        getSessionFile: () => undefined,
+        getLeafId: () => "leaf",
+        getBranch: () => [],
+        getEntries,
+      } as unknown as ExtensionContext["sessionManager"],
+      ui: { ...createContext().ui, setFooter: footerSpy.setFooter },
+    });
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    getEntries.mockClear();
+    for (let i = 0; i < 5; i++) expect(renderWithFactory(footerSpy.calls[0])).toContain("$0.0100");
+    expect(getEntries.mock.calls.length).toBeLessThanOrEqual(1);
+
+    entries.push({ type: "usage", usage: { cost: { total: 0.02 } } });
+    for (const handler of handlers.get("session_tree") ?? []) handler({}, ctx);
+    expect(renderWithFactory(footerSpy.calls.at(-1) as never)).toContain("$0.0300");
+  });
+
+  it("refreshes session totals on session_start even when the session position is unchanged", () => {
+    mkdirSync(join(agentDir, "extensions"), { recursive: true });
+    writeFileSync(
+      join(agentDir, "extensions", "statusline.json"),
+      JSON.stringify({
+        sidebarEnabled: false,
+        zones: { topLeft: ["session-cost"], topRight: [], bottomLeft: [], bottomRight: [] },
+        extensionSegments: { hidden: [] },
+      }),
+      "utf8",
+    );
+    const { pi, handlers } = buildPiWithHandlers();
+    const footerSpy = buildSetFooterSpy();
+    const entries = [{ type: "usage", usage: { cost: { total: 0.01 } } }];
+    const getEntries = vi.fn(() => entries);
+    createExtension(pi);
+    const ctx = createContext({
+      sessionManager: {
+        getSessionId: () => "abcdef123456",
+        getSessionFile: () => undefined,
+        getLeafId: () => "leaf",
+        getBranch: () => [],
+        getEntries,
+      } as unknown as ExtensionContext["sessionManager"],
+      ui: { ...createContext().ui, setFooter: footerSpy.setFooter },
+    });
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    expect(renderWithFactory(footerSpy.calls[0])).toContain("$0.0100");
+
+    entries.push({ type: "usage", usage: { cost: { total: 0.02 } } });
+    for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+    expect(renderWithFactory(footerSpy.calls.at(-1) as never)).toContain("$0.0300");
   });
 
   it("classifies Kimi as subscription, other models as metered, and omits access without a model", () => {
@@ -142,6 +213,7 @@ describe("extension wiring", () => {
       sessionManager: {
         getSessionId: () => "abcdef123456",
         getBranch: () => [],
+        getLeafId: () => null,
         getEntries: () => [{ type: "compaction", usage: { cost: { total: 0.01 } } }],
       } as unknown as ExtensionContext["sessionManager"],
       modelRegistry: { isUsingOAuth: () => true } as unknown as ExtensionContext["modelRegistry"],
@@ -1401,6 +1473,7 @@ describe("/statusline dashboard wiring", () => {
       getSessionId: () => "stale",
       getSessionFile: () => undefined,
       getBranch: () => [],
+      getLeafId: () => null,
       getEntries: () => [],
     };
     const ctx = createContext({
