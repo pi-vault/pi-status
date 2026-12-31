@@ -13,11 +13,11 @@
 ## Global Constraints
 
 - Exact dependency targets: `@biomejs/biome` 2.6.12, `@earendil-works/pi-coding-agent` 1.12.0, `@earendil-works/pi-tui` 1.12.0, `@types/node` 26.6.12, `typescript` 7.1.2, `vitest` 5.1.2. Do not move to anything newer.
-- Supported Node.js: `^24.24.0 || >=26.15.1`, the patched release on each LTS line. CI tests exactly 24.24.0 and 26.15.1; releases build on 26.15.1. This replaces the spec's Node section, which still says `>=26.15.1` only.
+- Supported Node.js: `^24.24.0 || >=26.15.1`, the patched release on each LTS line. CI tests exactly 24.24.0 and 26.15.1; releases build on 26.15.1.
 - `@pi-vault/pi-usage` stays `^0.7.1`; peer dependencies stay `*`.
 - README keeps "Pi 1.5.2 or newer is required".
 - Do not bump the package version or publish.
-- Work on branch `20261231-refactor-design`.
+- Work on branch `20261231-session-stats-cache`.
 
 ## Review Focus
 
@@ -62,6 +62,7 @@ Expected: `biome.json` schema is 2.6.12. Only the three "Reformat only" files ch
 - [ ] **Step 6: Require patched Node releases**
   - `package.json`: set `engines.node` to `^24.24.0 || >=26.15.1`.
   - `README.md` line 5 (badge): alt text `Node ^24.24.0 || >=26.15.1`, image path `node-%5E24.24.0%20%7C%7C%20%3E%3D26.15.1-339933`. Keep the rest of the URL.
+  - `README.md` line 303 (tested Pi baseline): change both `1.5.2` versions to `1.12.0`. Line 48, the minimum version, stays.
   - `README.md` line 304: `` The extension requires Node.js `^24.24.0 || >=26.15.1`. ``
   - `.github/workflows/release.yml`: `node-version: "26.15.1"`.
   - `.github/workflows/quality.yml`: rename the existing job from `quality` to `test`, add the matrix, and set its `node-version: ${{ matrix.node }}`. Then add a new `quality` job. The `master` ruleset requires a check named exactly `quality`, and a matrix job would report as `quality (24.24.0)` instead, blocking every PR.

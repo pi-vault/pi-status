@@ -63,10 +63,11 @@ Rule: use the latest release if it is at least 48 hours old, otherwise the secon
 | `typescript` | 7.0.2 | 7.1.2 | 13 days |
 | `vitest` | 5.1.0 | 5.1.2 | 36 days |
 | `@pi-vault/pi-usage` | 0.7.1 | 0.7.1 | already latest |
-| Node.js (CI) | 24 | 26.15.1 (LTS) | 14 days |
-| Node.js (`engines.node`) | >=24.15.0 | >=26.15.1 | 14 days |
+| Node.js (CI tests) | 24 | 24.24.0 and 26.15.1 (both LTS) | 24 and 14 days |
+| Node.js (release build) | 24 | 26.15.1 (LTS) | 14 days |
+| Node.js (`engines.node`) | `>=24.15.0` | `^24.24.0 \|\| >=26.15.1` | 24 and 14 days |
 
-Node 26.15.1 becomes the required minimum, by the owner's decision, so that users run a release with current security patches. This drops Node 24 support. npm only warns about an unsupported Node version unless `engine-strict` is set, so this is a declared requirement, not a runtime block.
+Each supported LTS line requires its patched release, 24.24.0 or 26.15.1, by the owner's decision, so that users run a release with current security patches. Node 24 stays supported; Node 25 does not. npm only warns about an unsupported Node version unless `engine-strict` is set, so this is a declared requirement, not a runtime block.
 
 ### Pi API review
 
