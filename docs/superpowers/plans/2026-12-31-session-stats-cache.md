@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Exact dependency targets: `@biomejs/biome` 2.6.12, `@earendil-works/pi-coding-agent` 1.12.0, `@earendil-works/pi-tui` 1.12.0, `@types/node` 26.6.12, `typescript` 7.1.2, `vitest` 5.1.2. Do not move to anything newer.
-- Node.js in CI and for local checks: exactly 26.15.1. `engines.node` and the README minimum become `>=26.15.1`; Node 24 support is dropped.
+- Supported Node.js: `^24.24.0 || >=26.15.1`, the patched release on each LTS line. CI tests exactly 24.24.0 and 26.15.1; releases build on 26.15.1. This replaces the spec's Node section, which still says `>=26.15.1` only.
 - `@pi-vault/pi-usage` stays `^0.7.1`; peer dependencies stay `*`.
 - README keeps "Pi 1.5.2 or newer is required".
 - Do not bump the package version or publish.
@@ -59,21 +59,50 @@ Expected: FAIL with three TS4104 errors: two in `src/tui/split-pane.ts`, one in 
 Run: `pnpm exec biome migrate --write && pnpm format && git diff --stat`
 Expected: `biome.json` schema is 2.6.12. Only the three "Reformat only" files change beyond the files edited above.
 
-- [ ] **Step 6: Require Node 26.15.1.** In both workflows, change `node-version: "24"` to `node-version: "26.15.1"`. Leave the pnpm version alone. In `package.json` `engines.node` and in the README, change `24.15.0` to `26.15.1`. The README has it on two lines: the badge (line 5, in both the alt text and the image URL) and the requirement (line 304). Leave old `CHANGELOG.md` entries alone.
+- [ ] **Step 6: Require patched Node releases**
+  - `package.json`: set `engines.node` to `^24.24.0 || >=26.15.1`.
+  - `README.md` line 5 (badge): alt text `Node ^24.24.0 || >=26.15.1`, image path `node-%5E24.24.0%20%7C%7C%20%3E%3D26.15.1-339933`. Keep the rest of the URL.
+  - `README.md` line 304: `` The extension requires Node.js `^24.24.0 || >=26.15.1`. ``
+  - `.github/workflows/release.yml`: `node-version: "26.15.1"`.
+  - `.github/workflows/quality.yml`: rename the existing job from `quality` to `test`, add the matrix, and set its `node-version: ${{ matrix.node }}`. Then add a new `quality` job. The `master` ruleset requires a check named exactly `quality`, and a matrix job would report as `quality (24.24.0)` instead, blocking every PR.
 
-Run: `git grep -nE '26\.15\.1|24\.15\.0|node-version' -- .github package.json README.md`
-Expected: five lines, all with `26.15.1` and none with `24.15.0`.
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["24.24.0", "26.15.1"]
+    # existing steps
 
-- [ ] **Step 7: Verify**
+  quality:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Node version to pass
+        run: test "${{ needs.test.result }}" = "success"
+```
+
+  Leave the pnpm version and old `CHANGELOG.md` entries alone.
+
+Run: `git grep -nE '24\.15\.0|node-version: "24"' -- .github package.json README.md`
+Expected: no output.
+
+- [ ] **Step 7: Verify on both Node versions**
 
 Run: `node -v && pnpm check`
 Expected: `v26.15.1`, then PASS, 37 files and 1082 tests.
+
+Run: `npx -y -p node@24.24.0 -c 'node -v && pnpm check'`
+Expected: `v24.24.0`, then the same result.
 
 - [ ] **Step 8: Commit**
 
 ```bash
 git add package.json pnpm-lock.yaml biome.json README.md .github/workflows src tests
-git commit -m "chore!: require Node 26.15.1, update dependencies and Pi 1.12 types"
+git commit -m "chore!: require patched Node releases, update dependencies and Pi 1.12 types"
 ```
 
 ### Task 2: Count `usage` entries in session totals
@@ -323,7 +352,7 @@ Expected: FAIL with `expected '$0.0100' to contain '$0.0300'`. Restore the line.
 
 ### Changed
 
-- **Breaking:** Node.js 26.15.1 or newer is now required, for its security patches. Node 24 is no longer supported.
+- **Breaking:** Node.js `^24.24.0 || >=26.15.1` is now required, so that both supported lines include current security patches.
 - Developed and tested against Pi 1.12. Pi 1.5.2 is still the minimum version.
 ```
 
@@ -333,9 +362,10 @@ Expected: FAIL with `expected '$0.0100' to contain '$0.0300'`. Restore the line.
 git add src tests CHANGELOG.md
 git commit -m "perf: cache session stats between redraws"
 pnpm release:check
+npx -y -p node@24.24.0 -c 'node -v && pnpm check'
 ```
 
-Expected: PASS, including "Package contents verified" and "Package install verified".
+Expected: `release:check` passes, including "Package contents verified" and "Package install verified". The second command prints `v24.24.0` and passes with 1089 tests.
 
 ### Task 4: Check it in a real session
 
