@@ -103,10 +103,10 @@ describe("createSessionStatsCache", () => {
 
   it("recomputes when the limits of the model a virtual model routed to change", () => {
     const h = harness();
-    const respond = (model: string, stopReason: "stop" | "error") =>
+    const respond = (model: string, stopReason: "stop" | "error" | "aborted" = "stop") =>
       h.manager.appendMessage({
         role: "assistant",
-        content: [],
+        content: [{ type: "text", text: "x" }],
         api: "openai-completions",
         provider: "p",
         model,
@@ -114,31 +114,50 @@ describe("createSessionStatsCache", () => {
         stopReason,
         timestamp: 0,
       });
-    respond("routed", "stop");
+    respond("older");
+    respond("routed");
+    const omitted = respond("omitted");
     respond("failed", "error");
-    const windows: Record<string, number> = { routed: 100, failed: 100 };
-    const find = (_provider: string, id: string) => ({ contextWindow: windows[id] });
-    const modelRegistry = { find } as unknown as ExtensionContext["modelRegistry"];
+    respond("aborted", "aborted");
+    h.manager.appendContextEdit(omitted, null);
+
+    const windows = new Map<string, number>();
+    const find = (provider: string, id: string) => ({
+      contextWindow: windows.get(`${provider}/${id}`) ?? 100,
+    });
+    const overrides = {
+      model: { api: "pi-virtual", contextWindow: 100 } as never,
+      modelRegistry: { find } as unknown as ExtensionContext["modelRegistry"],
+    };
     const cache = createSessionStatsCache();
-    cache.read(h.context({ modelRegistry }));
-    windows.failed = 200;
-    cache.read(h.context({ modelRegistry }));
+    cache.read(h.context(overrides));
+    for (const id of ["p/older", "p/omitted", "p/failed", "p/aborted", "other/routed"]) {
+      windows.set(id, 200);
+    }
+    cache.read(h.context(overrides));
     expect(h.getContextUsage).toHaveBeenCalledTimes(1);
-    windows.routed = 200;
-    cache.read(h.context({ modelRegistry }));
+    windows.set("p/routed", 200);
+    cache.read(h.context(overrides));
     expect(h.getContextUsage).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps totals and context usage when only the branch read fails, and retries it", () => {
+  it("does not look up models on redraws when the selected model is not virtual", () => {
     const h = harness();
-    const cache = createSessionStatsCache();
-    vi.spyOn(h.manager, "getBranch").mockImplementationOnce(() => {
-      throw new Error("boom");
+    h.manager.appendMessage({
+      role: "assistant",
+      content: [],
+      api: "openai-completions",
+      provider: "p",
+      model: "m",
+      usage: usage(1),
+      stopReason: "stop",
+      timestamp: 0,
     });
-    const failed = cache.read(h.context());
-    expect(failed.sessionMetrics.inputTokens).toBe(10);
-    expect(failed.contextUsage?.percent).toBe(1);
-    expect(failed.branchEntryCount).toBeUndefined();
-    expect(cache.read(h.context()).branchEntryCount).toBe(1);
+    const find = vi.fn();
+    const modelRegistry = { find } as unknown as ExtensionContext["modelRegistry"];
+    const cache = createSessionStatsCache();
+    cache.read(h.context({ modelRegistry }));
+    cache.read(h.context({ modelRegistry }));
+    expect(find).not.toHaveBeenCalled();
   });
 });

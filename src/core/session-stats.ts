@@ -2,11 +2,13 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { SessionMetrics } from "../shared/types.ts";
 import { aggregateSessionMetrics } from "./resolve-footer.ts";
 
+/** Pi's marker for virtual models (`VIRTUAL_MODEL_API` in its `virtual-models.ts`, not exported). */
+const VIRTUAL_MODEL_API = "pi-virtual";
+
 export interface SessionStats {
   contextUsage: ReturnType<ExtensionContext["getContextUsage"]>;
   sessionMetrics: SessionMetrics;
-  /** Undefined when the branch could not be read. */
-  branchEntryCount: number | undefined;
+  branchEntryCount: number;
 }
 
 export interface SessionStatsCache {
@@ -14,29 +16,24 @@ export interface SessionStatsCache {
   clear(): void;
 }
 
-type SessionEntries = ReturnType<ExtensionContext["sessionManager"]["getBranch"]>;
+type ModelRef = { provider: string; model: string };
 
 /**
- * Under a virtual model, Pi takes the context window from the model that answered last. Returns a
- * reader for that window, because it can change without a new entry.
+ * Under a virtual model, Pi uses the context window of the model that gave the latest successful
+ * response still in context. That window can change without a new entry.
  */
-function createRoutedWindowReader(branch: SessionEntries) {
-  for (let index = branch.length - 1; index >= 0; index--) {
-    const entry = branch[index];
-    if (entry?.type !== "message" || entry.message.role !== "assistant") continue;
-    const { provider, model, stopReason } = entry.message;
-    if (stopReason === "error" || stopReason === "aborted") continue;
-    return (ctx: ExtensionContext) => ctx.modelRegistry.find(provider, model)?.contextWindow;
+function findRoutedModel(ctx: ExtensionContext): ModelRef | undefined {
+  if (ctx.model?.api !== VIRTUAL_MODEL_API) return undefined;
+  const { messages } = ctx.sessionManager.buildSessionProjection();
+  for (const message of [...messages].reverse()) {
+    if (message.role !== "assistant") continue;
+    if (message.stopReason !== "error" && message.stopReason !== "aborted") return message;
   }
-  return () => undefined;
+  return undefined;
 }
 
-function readBranch(ctx: ExtensionContext): SessionEntries | undefined {
-  try {
-    return ctx.sessionManager.getBranch();
-  } catch {
-    return undefined;
-  }
+function readWindow(ctx: ExtensionContext, routed: ModelRef | undefined): number | undefined {
+  return routed && ctx.modelRegistry.find(routed.provider, routed.model)?.contextWindow;
 }
 
 /**
@@ -45,42 +42,31 @@ function readBranch(ctx: ExtensionContext): SessionEntries | undefined {
  * `/tree` can return to an earlier leaf after entries were added elsewhere: call `clear()` then.
  */
 export function createSessionStatsCache(): SessionStatsCache {
-  let cached:
-    | {
-        key: readonly unknown[];
-        readRoutedWindow: (ctx: ExtensionContext) => number | undefined;
-        routedWindow: number | undefined;
-        stats: SessionStats;
-      }
-    | undefined;
+  let cached: { key: readonly unknown[]; routed?: ModelRef; stats: SessionStats } | undefined;
+
+  const createKey = (ctx: ExtensionContext, routed: ModelRef | undefined) => [
+    ctx.sessionManager,
+    ctx.sessionManager.getSessionId(),
+    ctx.sessionManager.getLeafId(),
+    ctx.model,
+    ctx.model?.contextWindow,
+    readWindow(ctx, routed),
+  ];
 
   return {
     read(ctx) {
-      const { sessionManager, model } = ctx;
-      const key = [
-        sessionManager,
-        sessionManager.getSessionId(),
-        sessionManager.getLeafId(),
-        model,
-        model?.contextWindow,
-      ];
-      if (
-        cached?.key.every((value, index) => value === key[index]) &&
-        cached.readRoutedWindow(ctx) === cached.routedWindow
-      ) {
-        return cached.stats;
+      if (cached) {
+        const { key, routed, stats } = cached;
+        if (createKey(ctx, routed).every((value, index) => value === key[index])) return stats;
       }
 
-      const branch = readBranch(ctx);
       const stats: SessionStats = {
         contextUsage: ctx.getContextUsage(),
-        sessionMetrics: aggregateSessionMetrics(sessionManager.getEntries()),
-        branchEntryCount: branch?.length,
+        sessionMetrics: aggregateSessionMetrics(ctx.sessionManager.getEntries()),
+        branchEntryCount: ctx.sessionManager.getBranch().length,
       };
-      if (branch) {
-        const readRoutedWindow = createRoutedWindowReader(branch);
-        cached = { key, readRoutedWindow, routedWindow: readRoutedWindow(ctx), stats };
-      }
+      const routed = findRoutedModel(ctx);
+      cached = { key: createKey(ctx, routed), routed, stats };
       return stats;
     },
     clear() {

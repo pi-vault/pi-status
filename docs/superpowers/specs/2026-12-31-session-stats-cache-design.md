@@ -40,7 +40,7 @@ Redraw frequency, subagent widgets, MCP servers, new segments (billing label, ro
 
 New `src/core/session-stats.ts` holds one cached result: context usage, session metrics and branch entry count (used by the sidebar).
 
-It recomputes when any of these change: session manager object, session ID, leaf ID, model object, model context window. `session_start` and `session_tree` also clear it.
+It recomputes when any of these change: session manager object, session ID, leaf ID, model object, model context window. Under a virtual model, it also recomputes when the context window of the model that answered last changes, because Pi uses that model's limits. `session_start` and `session_tree` also clear it.
 
 The `session_tree` clear is required. Entries are append-only and each append moves the leaf, but `/tree` can return to an earlier leaf after entries were added elsewhere. Pi also compares `getEntryCount()`, which `ReadonlySessionManager` does not expose to extensions.
 
