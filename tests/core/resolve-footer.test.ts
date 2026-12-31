@@ -205,6 +205,30 @@ describe("buildSnapshot", () => {
     });
   });
 
+  it("counts usage entries without changing the latest cache hit", () => {
+    const entries = [
+      {
+        type: "message",
+        message: { role: "assistant", usage: { input: 50, cacheRead: 50, cacheWrite: 0 } },
+      },
+      {
+        type: "usage",
+        kind: "cache_warm",
+        usage: { input: 10, output: 2, totalTokens: 112, cacheRead: 100, cost: { total: 0.01 } },
+      },
+      { type: "usage", kind: "subagent", usage: { input: Number.NaN, cost: { total: -1 } } },
+    ];
+    expect(buildSnapshot(makeInput({ entries })).sessionMetrics).toEqual({
+      inputTokens: 60,
+      outputTokens: 2,
+      totalTokens: 112,
+      cacheReadTokens: 150,
+      cacheWriteTokens: 0,
+      latestCacheHitPercent: 50,
+      costUsd: 0.01,
+    });
+  });
+
   it("keeps the latest cache hit through non-assistant and usage-less entries", () => {
     const entries = [
       {
