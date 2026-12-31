@@ -59,10 +59,10 @@ Expected: FAIL with three TS4104 errors: two in `src/tui/split-pane.ts`, one in 
 Run: `pnpm exec biome migrate --write && pnpm format && git diff --stat`
 Expected: `biome.json` schema is 2.6.12. Only the three "Reformat only" files change beyond the files edited above.
 
-- [ ] **Step 6: Require Node 26.15.1.** In both workflows, change `node-version: "24"` to `node-version: "26.15.1"`. Leave the pnpm version alone. In `package.json` `engines.node` and in the README's Node.js requirement, change `>=24.15.0` to `>=26.15.1`.
+- [ ] **Step 6: Require Node 26.15.1.** In both workflows, change `node-version: "24"` to `node-version: "26.15.1"`. Leave the pnpm version alone. In `package.json` `engines.node` and in the README, change `24.15.0` to `26.15.1`. The README has it on two lines: the badge (line 5, in both the alt text and the image URL) and the requirement (line 304). Leave old `CHANGELOG.md` entries alone.
 
 Run: `git grep -nE '26\.15\.1|24\.15\.0|node-version' -- .github package.json README.md`
-Expected: four lines, all with `26.15.1`.
+Expected: five lines, all with `26.15.1` and none with `24.15.0`.
 
 - [ ] **Step 7: Verify**
 
