@@ -89,7 +89,7 @@ current-dir
 
 ### Workspace Pulse
 
-`workspace-pulse` is an opt-in, read-only Git workspace summary. It runs only two bounded `git` commands per refresh (root lookup and a porcelain status), each with a 2-second timeout and a 256 KiB cap, and it never blocks other Git operations. Refreshes happen on session start, every `turn_start`, and 250 ms after every `tool_execution_end`. It never polls the filesystem.
+`workspace-pulse` is an opt-in, read-only Git workspace summary. It runs at most four bounded `git` commands per refresh (root lookup, porcelain status, `HEAD` tree lookup, and changed-line counts), each with a 2-second timeout and a 256 KiB cap, and it never blocks other Git operations. Refreshes happen on session start, every `turn_start`, and 250 ms after every `tool_execution_end`. It never polls the filesystem.
 
 Output: a `Git` anchor, a clean / conflict indicator, the branch name, staged / unstaged / untracked counts, and ahead / behind upstream. When a refresh fails, the last known state stays visible with a stale marker. Changed-file paths are never retained or displayed.
 

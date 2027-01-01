@@ -30,13 +30,14 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "release:check": "pnpm check && pnpm verify:pack && pnpm verify:install"
   },
+  "engines": {
+    "node": "^24.24.0 || >=26.15.1"
+  },
+  "packageManager": "pnpm@12.31.0",
   "pi": {
     "extensions": [
       "./src/index.ts"
     ]
-  },
-  "engines": {
-    "node": "^24.24.0 || >=26.15.1"
   },
   "files": [
     "src",
@@ -61,7 +62,11 @@
     "@earendil-works/pi-tui": "*"
   },
   "peerDependenciesMeta": {
-    "@earendil-works/pi-coding-agent": { "optional": true },
-    "@earendil-works/pi-tui": { "optional": true }
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "@earendil-works/pi-tui": {
+      "optional": true
+    }
   }
 }

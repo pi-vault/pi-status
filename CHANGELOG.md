@@ -8,6 +8,7 @@ All notable changes to `@pi-vault/pi-status` are documented in this file.
 
 - Long sessions no longer use more CPU as they grow: session totals and context usage are recalculated only when the session or model changes, not on every redraw.
 - Session tokens and cost now include usage recorded outside messages, such as cache warming and `pi.appendUsage()`.
+- The `max` thinking level in `model-with-reasoning` now uses the same rainbow style as `xhigh` instead of the grey used for `off`.
 
 ### Changed
 

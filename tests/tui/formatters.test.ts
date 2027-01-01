@@ -355,6 +355,15 @@ describe("formatModelWithReasoningSegment", () => {
     expect(result?.[0]).toBe("[accent:X] [rainbow:[xhigh]]");
     expect(result?.[1]).toBeNull();
   });
+
+  it("applies rainbow to bracket for level max", () => {
+    const result = formatModelWithReasoningSegment(
+      input({ model: { id: "x", name: "X", reasoning: true }, thinkingLevel: "max" }),
+      markerTheme,
+    );
+    expect(result?.[0]).toBe("[accent:X] [rainbow:[max]]");
+    expect(result?.[1]).toBeNull();
+  });
 });
 
 describe("formatRunState", () => {

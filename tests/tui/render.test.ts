@@ -308,6 +308,15 @@ describe("formatSegment — model-with-reasoning", () => {
     expect(result?.[1]).toBeNull();
   });
 
+  it("applies rainbow to bracket for level max in formatModelWithReasoning", () => {
+    const result = formatModelWithReasoning(
+      { id: "x", name: "X", reasoning: true },
+      "max",
+      markerTheme,
+    );
+    expect(result).toEqual(["[accent:X] [rainbow:[max]]", null]);
+  });
+
   it("uses model id when name is unavailable", () => {
     const result = formatSegment(
       "model-with-reasoning",

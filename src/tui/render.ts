@@ -114,7 +114,7 @@ export function formatModelWithReasoning(
   if (!base) return null;
   if (!model?.reasoning) return [base, "accent"];
   const abbrev = normalizeThinkingLevel(thinkingLevel);
-  if (thinkingLevel === "xhigh") {
+  if (thinkingLevel === "xhigh" || thinkingLevel === "max") {
     return [`${theme.fg("accent", base)} ${theme.rainbow(`[${abbrev}]`)}`, null];
   }
   return [
