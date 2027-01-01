@@ -2,7 +2,7 @@
 
 All notable changes to `@pi-vault/pi-status` are documented in this file.
 
-## Unreleased
+## 0.11.0 - 2027-01-01
 
 ### Fixed
 
